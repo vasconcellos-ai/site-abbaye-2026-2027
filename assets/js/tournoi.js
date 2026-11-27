@@ -282,7 +282,19 @@
     });
     return Object.keys(stats)
       .map((name) => ({ name, ...stats[name], diff: stats[name].gf - stats[name].ga }))
-      .sort((a, b) => b.points - a.points || b.diff - a.diff || b.gf - a.gf || a.name.localeCompare(b.name));
+      .sort((a, b) => b.points - a.points || b.diff - a.diff || b.gf - a.gf || headToHead(a.name, b.name) || a.name.localeCompare(b.name));
+    // Match direct : départage deux équipes encore à égalité parfaite
+    function headToHead(n1, n2) {
+      let d = 0;
+      matches.forEach((m) => {
+        const t1 = (m.fields.Equipe1 || "").trim(), t2 = (m.fields.Equipe2 || "").trim();
+        const s1 = m.fields.Score1, s2 = m.fields.Score2;
+        if (!Number.isInteger(s1) || !Number.isInteger(s2)) return;
+        if (t1 === n1 && t2 === n2) d += s2 - s1;
+        else if (t1 === n2 && t2 === n1) d += s1 - s2;
+      });
+      return Math.sign(d);
+    }
   }
 
   function renderStandings() {
