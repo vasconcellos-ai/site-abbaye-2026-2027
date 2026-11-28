@@ -489,9 +489,65 @@
     }
   }
 
+
+  // ---------- Classement général de la phase 1 (tous groupes confondus) ----------
+  // Activé par TOURNOI_CONFIG.finalRanking = { qualif: { Masculin: "8e de finale", Féminin: "Demi-finale" } }
+  function renderFinalRanking() {
+    const opt = cfg().finalRanking;
+    let el = document.getElementById("finalRankingContainer");
+    if (!opt) { if (el) el.remove(); return; }
+    const poule = records.filter((r) => r.fields.Phase === "Poule");
+    if (!poule.length) { if (el) el.innerHTML = ""; return; }
+    if (!el) {
+      const anchor = document.getElementById("groupsContainer") || document.querySelector(".main-grid");
+      if (!anchor) return;
+      el = document.createElement("section");
+      el.id = "finalRankingContainer";
+      el.className = "full-width-card final-ranking";
+      anchor.parentNode.insertBefore(el, anchor);
+    }
+    const cats = categories();
+    const blocks = (cats.length ? cats : [""]).map((cat) => {
+      const list = cat ? poule.filter((r) => r.fields["Catégorie"] === cat) : poule;
+      const done = list.every((r) => Number.isInteger(r.fields.Score1) && Number.isInteger(r.fields.Score2));
+      const grp = {};
+      list.forEach((r) => ["Equipe1", "Equipe2"].forEach((k) => { const n = (r.fields[k] || "").trim(); if (n) grp[n] = r.fields.Groupe || ""; }));
+      const st = computeStandings(list);
+      const n = st.length;
+      const q = (opt.qualif || {})[cat] || "";
+      const rows = st.map((t, i) => {
+        const g = grp[t.name] === "Groupe unique" ? "Unique" : (grp[t.name] || "").replace("Groupe ", "G");
+        const qual = q && done ? `${escapeHtml(q)} vs ${n - i}e` : "";
+        return `<tr class="${catClass(cat)}${i < 3 && done ? " podium-" + (i + 1) : ""}">
+            <td class="rank">${i + 1}</td>
+            <td class="team-name">${teamHtml(t.name, "")}</td>
+            <td class="fr-grp">${escapeHtml(g)}</td>
+            <td>${t.played}</td><td>${t.won}</td><td>${t.drawn}</td><td>${t.lost}</td>
+            <td><span class="badge-points">${t.points}</span></td>
+            <td class="fr-opt">${t.gf}</td><td class="fr-opt">${t.ga}</td>
+            <td class="fr-diff">${t.diff > 0 ? "+" : ""}${t.diff}</td>
+            <td class="fr-qual">${qual}</td>
+          </tr>`;
+      }).join("");
+      const title = (cat ? cat + " – " : "") + (done ? "Classement final" : "Classement provisoire") + ` (${n} duos)`;
+      return `<h3 class="fr-title ${catClass(cat)}">${escapeHtml(title)}</h3>
+        <div class="table-wrapper"><table class="standings-table fr-table">
+          <thead><tr><th>#</th><th style="text-align:left;">Équipe</th><th class="fr-grp">Groupe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>Pts</th><th class="fr-opt" title="Boules de sa couleur empochées">B+</th><th class="fr-opt" title="Boules empochées par les adversaires">B−</th><th title="Différence de boules">Diff.</th><th class="fr-qual">Qualification</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>`;
+    });
+    el.innerHTML = `
+      <div class="card-header" style="border-bottom:2px solid var(--border); padding-bottom:12px; margin-bottom:12px;">
+        <h2 class="card-title" style="font-size:1.5rem;">🏁 ${escapeHtml(opt.title || "Classement général – Phase 1")}</h2>
+        <span style="font-size:0.8rem;color:var(--text-muted);">Tous groupes confondus</span>
+      </div>
+      ${blocks.join("")}
+      <p class="fr-note">Départage : 1) points (V 3 · N 2 · D 1 · forfait 0) · 2) différence de boules · 3) boules marquées · 4) match direct en cas d'égalité parfaite · 5) tirage au sort.<br>B+ = boules de sa couleur empochées · B− = boules empochées par l'adversaire.</p>`;
+  }
+
   function renderAll() {
     renderHeaderText();
     renderGroups();
+    renderFinalRanking();
     renderPouleTable();
     renderStandings();
     renderKnockout();

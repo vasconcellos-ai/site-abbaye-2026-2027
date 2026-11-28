@@ -778,3 +778,24 @@ tr.cat-conso .m-score { background: #e2d6f1; }
 }
 
 .m-forfait{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fdecea;color:#c0392b;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;vertical-align:middle}
+
+/* Classement général phase 1 (28/11/2026) */
+.final-ranking { margin-bottom: 24px; }
+.final-ranking .fr-title { margin: 18px 0 8px; font-size: 1.1rem; padding: 6px 12px; border-radius: 8px; color: #fff; background: var(--forest-dark, #1f3d2b); }
+.final-ranking .fr-title.cat-masculin { background: var(--masc); }
+.final-ranking .fr-title.cat-feminin { background: var(--fem); }
+.fr-table { width: 100%; }
+.fr-table th { font-size: 0.8rem; white-space: nowrap; }
+.fr-table td.rank { font-weight: 700; white-space: nowrap; }
+.fr-table tr.podium-1 td.rank { color: #b8860b; }
+.fr-table tr.podium-1 td.rank::before { content: "🥇 "; }
+.fr-table tr.podium-2 td.rank::before { content: "🥈 "; }
+.fr-table tr.podium-3 td.rank::before { content: "🥉 "; }
+.fr-table td.fr-qual { font-size: 0.8rem; white-space: nowrap; color: var(--text-muted); }
+.fr-table td.fr-grp { font-size: 0.8rem; white-space: nowrap; }
+.fr-table td.fr-diff { font-weight: 600; }
+.fr-note { font-size: 0.78rem; color: var(--text-muted); margin: 12px 0 0; line-height: 1.5; }
+@media (max-width: 700px) {
+  .fr-table .fr-opt, .fr-table .fr-qual { display: none; }
+  .fr-table th, .fr-table td { padding: 6px 3px; font-size: 0.78rem; }
+}
