@@ -260,7 +260,7 @@
     tbody.innerHTML = html;
   }
 
-  function computeStandings(matches) {
+  function computeStandings(matches, h2hFirst) {
     const pts = Object.assign({ win: 3, draw: 1, loss: 0 }, cfg().points || {});
     const stats = {};
     const blank = () => ({ played: 0, won: 0, drawn: 0, lost: 0, points: 0, gf: 0, ga: 0 });
@@ -282,7 +282,9 @@
     });
     return Object.keys(stats)
       .map((name) => ({ name, ...stats[name], diff: stats[name].gf - stats[name].ga }))
-      .sort((a, b) => b.points - a.points || b.diff - a.diff || b.gf - a.gf || headToHead(a.name, b.name) || a.name.localeCompare(b.name));
+      .sort((a, b) => h2hFirst
+        ? (b.points - a.points || headToHead(a.name, b.name) || b.diff - a.diff || b.gf - a.gf || a.name.localeCompare(b.name))
+        : (b.points - a.points || b.diff - a.diff || b.gf - a.gf || headToHead(a.name, b.name) || a.name.localeCompare(b.name)));
     // Match direct : départage deux équipes encore à égalité parfaite
     function headToHead(n1, n2) {
       let d = 0;
@@ -496,7 +498,8 @@
     const opt = cfg().finalRanking;
     let el = document.getElementById("finalRankingContainer");
     if (!opt) { if (el) el.remove(); return; }
-    const poule = records.filter((r) => r.fields.Phase === "Poule");
+    const phases = opt.phases || ["Poule"];
+    const poule = records.filter((r) => phases.includes(r.fields.Phase));
     if (!poule.length) { if (el) el.innerHTML = ""; return; }
     if (!el) {
       const anchor = document.getElementById("groupsContainer") || document.querySelector(".main-grid");
@@ -511,10 +514,10 @@
       const list = cat ? poule.filter((r) => r.fields["Catégorie"] === cat) : poule;
       const done = list.every((r) => Number.isInteger(r.fields.Score1) && Number.isInteger(r.fields.Score2));
       const grp = {};
-      list.forEach((r) => ["Equipe1", "Equipe2"].forEach((k) => { const n = (r.fields[k] || "").trim(); if (n) grp[n] = r.fields.Groupe || ""; }));
-      const st = computeStandings(list);
+      list.forEach((r) => ["Equipe1", "Equipe2"].forEach((k) => { const n = (r.fields[k] || "").trim(); if (n && r.fields.Groupe && !/\sx\s/i.test(r.fields.Groupe)) grp[n] = r.fields.Groupe; }));
+      const st = computeStandings(list, !!opt.h2hFirst);
       const n = st.length;
-      const q = (opt.qualif || {})[cat] || "";
+      const q = (opt.qualif || {})[cat] || opt.qualifAll || "";
       const rows = st.map((t, i) => {
         const g = grp[t.name] === "Groupe unique" ? "Unique" : (grp[t.name] || "").replace("Groupe ", "G");
         const qual = q && done ? `${escapeHtml(q)} vs ${n - i}e` : "";
@@ -532,7 +535,7 @@
       const title = (cat ? cat + " – " : "") + (done ? "Classement final" : "Classement provisoire") + ` (${n} duos)`;
       return `<h3 class="fr-title ${catClass(cat)}">${escapeHtml(title)}</h3>
         <div class="table-wrapper"><table class="standings-table fr-table">
-          <thead><tr><th>#</th><th style="text-align:left;">Équipe</th><th class="fr-grp">Groupe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>Pts</th><th class="fr-opt" title="Boules de sa couleur empochées">B+</th><th class="fr-opt" title="Boules empochées par les adversaires">B−</th><th title="Différence de boules">Diff.</th><th class="fr-qual">Qualification</th></tr></thead>
+          <thead><tr><th>#</th><th style="text-align:left;">Équipe</th><th class="fr-grp">Groupe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>Pts</th><th class="fr-opt">${escapeHtml(opt.gfLabel || "B+")}</th><th class="fr-opt">${escapeHtml(opt.gaLabel || "B−")}</th><th>Diff.</th><th class="fr-qual">Qualification</th></tr></thead>
           <tbody>${rows}</tbody></table></div>`;
     });
     el.innerHTML = `
@@ -541,7 +544,7 @@
         <span style="font-size:0.8rem;color:var(--text-muted);">Tous groupes confondus</span>
       </div>
       ${blocks.join("")}
-      <p class="fr-note">Départage : 1) points (V 3 · N 2 · D 1 · forfait 0) · 2) différence de boules · 3) boules marquées · 4) match direct en cas d'égalité parfaite · 5) tirage au sort.<br>B+ = boules de sa couleur empochées · B− = boules empochées par l'adversaire.</p>`;
+      <p class="fr-note">${opt.note || "Départage : 1) points (V 3 · N 2 · D 1 · forfait 0) · 2) différence de boules · 3) boules marquées · 4) match direct en cas d'égalité parfaite · 5) tirage au sort.<br>B+ = boules de sa couleur empochées · B− = boules empochées par l'adversaire."}</p>`;
   }
 
   function renderAll() {
